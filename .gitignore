@@ -3,6 +3,5 @@
 __pycache__/
 .pytest_cache/
 *.py[cod]
-docs/benchmark_results.csv
 screenshots/*
 !screenshots/.gitkeep
