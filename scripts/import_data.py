@@ -48,10 +48,12 @@ def to_python_value(value: Any) -> Any:
     return value
 
 
-def normalize_season(value: Any) -> int | None:
-    """Return the finishing calendar year for season labels like 2007/08."""
+def normalize_season(value: Any, match_date: Any = None) -> int | None:
+    """Return the match's calendar year, preserving each season as a distinct year."""
     if value is None or pd.isna(value):
         return None
+    if match_date is not None and not pd.isna(match_date):
+        return int(pd.Timestamp(match_date).year)
     text = str(value).strip()
     if "/" not in text:
         return int(float(text))
@@ -84,7 +86,11 @@ def read_and_clean() -> tuple[pd.DataFrame, pd.DataFrame, int]:
     for column in ("result_margin", "target_runs", "target_overs"):
         matches[column] = pd.to_numeric(matches[column], errors="coerce")
     matches["season_raw"] = matches["season"].astype(str)
-    matches["season"] = matches["season"].map(normalize_season).astype("int64")
+    matches["season"] = [
+        normalize_season(raw_season, match_date)
+        for raw_season, match_date in zip(matches["season_raw"], matches["date"])
+    ]
+    matches["season"] = matches["season"].astype("int64")
 
     for column in ("match_id", "inning", "over", "ball", "batsman_runs", "extra_runs", "total_runs", "is_wicket"):
         deliveries[column] = pd.to_numeric(deliveries[column], errors="raise").astype("int64")

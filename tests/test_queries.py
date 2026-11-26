@@ -15,6 +15,7 @@ from scripts.queries import (  # noqa: E402
     calculate_strike_rate,
     top_run_scorers_by_season,
 )
+from scripts.import_data import normalize_season  # noqa: E402
 
 
 def test_known_economy_and_strike_rate_values() -> None:
@@ -23,6 +24,14 @@ def test_known_economy_and_strike_rate_values() -> None:
     assert calculate_strike_rate(30, 20) == 150.0
     assert calculate_economy(10, 0) == 0.0
     assert calculate_strike_rate(10, 0) == 0.0
+
+
+def test_season_normalization_keeps_cross_year_editions_distinct() -> None:
+    """Use match calendar dates to avoid merging the 2020/21 and 2021 seasons."""
+    assert normalize_season("2007/08", pd.Timestamp("2008-04-18")) == 2008
+    assert normalize_season("2009/10", pd.Timestamp("2010-03-12")) == 2010
+    assert normalize_season("2020/21", pd.Timestamp("2020-09-19")) == 2020
+    assert normalize_season("2021", pd.Timestamp("2021-04-09")) == 2021
 
 
 def test_import_counts_match_csv_rows() -> None:
@@ -55,11 +64,13 @@ def test_delivery_teams_and_phases_are_valid() -> None:
 
 
 def test_recent_orange_cap_cross_checks() -> None:
-    """Cross-check 2022–2024 season leaders against published Orange Cap facts."""
+    """Cross-check recent season leaders against published Orange Cap facts."""
     actual = top_run_scorers_by_season().set_index("season")["player"].to_dict()
     # Official IPL references: IPL 2022 Jos Buttler Orange Cap video; IPL 2024
     # match report describes Virat Kohli as the current Orange Cap holder.
     assert actual[2022] == "JC Buttler"
     assert actual[2023] == "Shubman Gill"
     assert actual[2024] == "V Kohli"
+    assert actual[2020] == "KL Rahul"
+    assert actual[2021] == "RD Gaikwad"
 

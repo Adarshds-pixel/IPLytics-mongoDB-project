@@ -189,6 +189,13 @@ def phase_run_rate_by_team(start_season: int | None = None, end_season: int | No
     if start_season is not None and end_season is not None:
         pipeline.append({"$match": {"season": {"$gte": start_season, "$lte": end_season}}})
     pipeline += [
+        {"$addFields": {"phase": {"$switch": {
+            "branches": [
+                {"case": {"$lte": ["$over", 5]}, "then": "powerplay"},
+                {"case": {"$lte": ["$over", 14]}, "then": "middle"},
+            ],
+            "default": "death",
+        }}}},
         {"$group": {"_id": {"team": "$batting_team", "phase": "$phase"}, "runs": {"$sum": "$total_runs"},
                     "legal_balls": {"$sum": {"$cond": ["$is_legal_ball", 1, 0]}}}},
         {"$project": {"_id": 0, "team": "$_id.team", "phase": "$_id.phase", "runs": 1, "legal_balls": 1,
@@ -282,6 +289,21 @@ def team_season_wins() -> pd.DataFrame:
         {"$project": {"_id": 0, "season": "$_id.season", "team": "$_id.team", "wins": 1}},
         {"$sort": {"season": 1, "wins": -1, "team": 1}},
     ]
+    return _dataframe(MATCHES_COLLECTION, pipeline)
+
+
+def team_wins_overall(limit: int = 10, start_season: int | None = None, end_season: int | None = None) -> pd.DataFrame:
+    """Rank teams by wins in the selected season range using MongoDB."""
+    pipeline = []
+    match_filter: dict[str, Any] = {"winner": {"$ne": None}}
+    if start_season is not None and end_season is not None:
+        match_filter["season"] = {"$gte": start_season, "$lte": end_season}
+    pipeline.extend([
+        {"$match": match_filter},
+        {"$group": {"_id": "$winner", "wins": {"$sum": 1}}},
+        {"$project": {"_id": 0, "team": "$_id", "wins": 1}},
+        {"$sort": {"wins": -1, "team": 1}}, {"$limit": limit},
+    ])
     return _dataframe(MATCHES_COLLECTION, pipeline)
 
 

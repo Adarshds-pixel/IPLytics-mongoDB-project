@@ -117,6 +117,8 @@ def main() -> None:
         seasons = sorted(db[MATCHES_COLLECTION].distinct("season"))
         teams = sorted(db[DELIVERIES_COLLECTION].distinct("batting_team"))
         batters = sorted(db[DELIVERIES_COLLECTION].distinct("batter"))
+        bowlers = sorted(db[DELIVERIES_COLLECTION].distinct("bowler"))
+        players = sorted(set(batters) | set(bowlers))
         if not seasons:
             st.warning("No IPL data was found. Run `python -m scripts.import_data` first.")
             return
@@ -130,7 +132,7 @@ def main() -> None:
         season_range = st.slider("Season range", min_value=int(min(seasons)), max_value=int(max(seasons)),
                                  value=(int(min(seasons)), int(max(seasons))) if min(seasons) != max(seasons) else (int(min(seasons)), int(max(seasons))))
         selected_team = st.selectbox("Team", ["All teams", *teams])
-        selected_player = st.selectbox("Player", ["All players", *batters])
+        selected_player = st.selectbox("Player", ["All players", *players])
         st.caption(f"Database: {DB_NAME}")
 
     selected_team_value = None if selected_team == "All teams" else selected_team
@@ -151,14 +153,20 @@ def main() -> None:
         ])
         if not match_counts.empty:
             st.plotly_chart(px.bar(match_counts, x="season", y="matches", template=PLOT_TEMPLATE, title="Matches by season"), width="stretch")
-        team_wins = filtered(load_query("team_season_wins"), season_range, selected_team_value)
+        team_wins = load_query("team_wins_overall", 20 if selected_team_value else 10, *season_range)
+        if selected_team_value:
+            team_wins = team_wins[team_wins["team"] == selected_team_value]
+        pipeline_expander("top teams by wins", [
+            {"$match": {"season": {"$gte": season_range[0], "$lte": season_range[1]}, "winner": {"$ne": None}}},
+            {"$group": {"_id": "$winner", "wins": {"$sum": 1}}},
+            {"$sort": {"wins": -1}}, {"$limit": 10},
+        ])
         if not team_wins.empty:
-            top_teams = team_wins.groupby("team", as_index=False)["wins"].sum().nlargest(10, "wins")
-            st.plotly_chart(px.bar(top_teams, x="wins", y="team", orientation="h", template=PLOT_TEMPLATE, title="Top teams by match wins"), width="stretch")
+            st.plotly_chart(px.bar(team_wins, x="wins", y="team", orientation="h", template=PLOT_TEMPLATE, title="Top teams by match wins"), width="stretch")
 
     with tabs[1]:
         st.subheader("Batting")
-        top_batters = load_query("all_time_top_batters", 10, *season_range)
+        top_batters = load_query("all_time_top_batters", 1000 if selected_player_value else 10, *season_range)
         pipeline_expander("all-time run scorers", [
             {"$match": {"season": {"$gte": season_range[0], "$lte": season_range[1]}}},
             {"$group": {"_id": "$batter", "runs": {"$sum": "$batsman_runs"}}},
@@ -192,7 +200,7 @@ def main() -> None:
 
     with tabs[2]:
         st.subheader("Bowling")
-        top_bowlers = load_query("all_time_top_bowlers", 10, *season_range)
+        top_bowlers = load_query("all_time_top_bowlers", 1000 if selected_player_value else 10, *season_range)
         pipeline_expander("all-time credited wickets", [
             {"$match": {"season": {"$gte": season_range[0], "$lte": season_range[1]}}},
             {"$match": {"player_dismissed": {"$ne": None}, "dismissal_kind": {"$nin": queries.EXCLUDED_BOWLER_DISMISSALS}}},
@@ -272,6 +280,10 @@ def main() -> None:
         phase = filtered(load_query("phase_run_rate_by_team", *season_range), season_range, selected_team_value)
         pipeline_expander("team run rate by phase", [
             {"$match": {"season": {"$gte": season_range[0], "$lte": season_range[1]}}},
+            {"$addFields": {"phase": {"$switch": {"branches": [
+                {"case": {"$lte": ["$over", 5]}, "then": "powerplay"},
+                {"case": {"$lte": ["$over", 14]}, "then": "middle"},
+            ], "default": "death"}}}},
             {"$group": {"_id": {"team": "$batting_team", "phase": "$phase"}, "runs": {"$sum": "$total_runs"},
                         "legal_balls": {"$sum": {"$cond": ["$is_legal_ball", 1, 0]}}}},
         ])

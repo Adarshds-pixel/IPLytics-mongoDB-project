@@ -1,21 +1,21 @@
 dataset,query,index_state,stage,totalDocsExamined,totalKeysExamined,nReturned,executionTimeMillis
-real CSV,batter filter,before,COLLSCAN,260920,0,244,268
-real CSV,bowler filter,before,COLLSCAN,260920,0,122,254
-real CSV,season and batter,before,COLLSCAN,260920,0,15,280
-real CSV,match innings over,before,COLLSCAN,260920,0,7,308
-real CSV,covered projection,before,COLLSCAN,260920,0,497,271
-real CSV,batter filter,after,IXSCAN,6236,6236,244,22
-real CSV,bowler filter,after,IXSCAN,2974,2974,122,15
+real CSV,batter filter,before,COLLSCAN,260920,0,244,283
+real CSV,bowler filter,before,COLLSCAN,260920,0,122,309
+real CSV,season and batter,before,COLLSCAN,260920,0,15,322
+real CSV,match innings over,before,COLLSCAN,260920,0,7,342
+real CSV,covered projection,before,COLLSCAN,260920,0,497,320
+real CSV,batter filter,after,IXSCAN,6236,6236,244,23
+real CSV,bowler filter,after,IXSCAN,2974,2974,122,14
 real CSV,season and batter,after,IXSCAN,497,497,15,19
-real CSV,match innings over,after,IXSCAN,7,7,7,14
-real CSV,covered projection,after,IXSCAN,0,497,497,3
-synthetic 10x,batter filter,before,COLLSCAN,2609200,0,2440,3096
-synthetic 10x,bowler filter,before,COLLSCAN,2609200,0,1220,3147
-synthetic 10x,season and batter,before,COLLSCAN,2609200,0,150,4115
-synthetic 10x,match innings over,before,COLLSCAN,2609200,0,7,4789
-synthetic 10x,covered projection,before,COLLSCAN,2609200,0,4970,4873
-synthetic 10x,batter filter,after,IXSCAN,62360,62360,2440,263
-synthetic 10x,bowler filter,after,IXSCAN,29740,29740,1220,127
-synthetic 10x,season and batter,after,IXSCAN,4970,4970,150,45
-synthetic 10x,match innings over,after,IXSCAN,7,7,7,11
-synthetic 10x,covered projection,after,IXSCAN,0,4970,4970,8
+real CSV,match innings over,after,IXSCAN,7,7,7,9
+real CSV,covered projection,after,IXSCAN,0,497,497,2
+synthetic 10x,batter filter,before,COLLSCAN,2609200,0,2440,2683
+synthetic 10x,bowler filter,before,COLLSCAN,2609200,0,1220,3133
+synthetic 10x,season and batter,before,COLLSCAN,2609200,0,150,3525
+synthetic 10x,match innings over,before,COLLSCAN,2609200,0,7,3683
+synthetic 10x,covered projection,before,COLLSCAN,2609200,0,4970,3338
+synthetic 10x,batter filter,after,IXSCAN,62360,62360,2440,233
+synthetic 10x,bowler filter,after,IXSCAN,29740,29740,1220,112
+synthetic 10x,season and batter,after,IXSCAN,4970,4970,150,36
+synthetic 10x,match innings over,after,IXSCAN,7,7,7,14
+synthetic 10x,covered projection,after,IXSCAN,0,4970,4970,10

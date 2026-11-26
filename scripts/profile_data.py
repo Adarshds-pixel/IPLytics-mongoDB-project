@@ -46,6 +46,13 @@ def profile() -> str:
     if "season" in matches:
         seasons = matches["season"].dropna().astype(str).drop_duplicates().tolist()
         sections.extend(["- Distinct `season` values (as stored):", "", ", ".join(f"`{s}`" for s in seasons), ""])
+        if "date" in matches.columns:
+            date_years = pd.to_datetime(matches["date"], errors="coerce").dt.year
+            season_years = matches.assign(match_year=date_years).groupby("season", dropna=False)["match_year"].agg(["min", "max"]).reset_index()
+            sections.extend(["- Match calendar years by source `season` label (used for the normalized MongoDB season key):", "",
+                             "| Source season | Match year min | Match year max |", "|---|---:|---:|"])
+            sections.extend(f"| {row['season']} | {row['min']} | {row['max']} |" for _, row in season_years.iterrows())
+            sections.append("")
     team_cols = [c for c in ("batting_team", "bowling_team", "team1", "team2", "toss_winner", "winner") if c in deliveries.columns or c in matches.columns]
     team_values: set[str] = set()
     for col in team_cols:

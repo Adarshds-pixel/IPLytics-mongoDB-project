@@ -74,6 +74,28 @@ Columns: **17**
 
 `2007/08`, `2009`, `2009/10`, `2011`, `2012`, `2013`, `2014`, `2015`, `2016`, `2017`, `2018`, `2019`, `2020/21`, `2021`, `2022`, `2023`, `2024`
 
+- Match calendar years by source `season` label (used for the normalized MongoDB season key):
+
+| Source season | Match year min | Match year max |
+|---|---:|---:|
+| 2007/08 | 2008 | 2008 |
+| 2009 | 2009 | 2009 |
+| 2009/10 | 2010 | 2010 |
+| 2011 | 2011 | 2011 |
+| 2012 | 2012 | 2012 |
+| 2013 | 2013 | 2013 |
+| 2014 | 2014 | 2014 |
+| 2015 | 2015 | 2015 |
+| 2016 | 2016 | 2016 |
+| 2017 | 2017 | 2017 |
+| 2018 | 2018 | 2018 |
+| 2019 | 2019 | 2019 |
+| 2020/21 | 2020 | 2020 |
+| 2021 | 2021 | 2021 |
+| 2022 | 2022 | 2022 |
+| 2023 | 2023 | 2023 |
+| 2024 | 2024 | 2024 |
+
 - Distinct team/franchise names across available team fields:
 
 `Chennai Super Kings`, `Deccan Chargers`, `Delhi Capitals`, `Delhi Daredevils`, `Gujarat Lions`, `Gujarat Titans`, `Kings XI Punjab`, `Kochi Tuskers Kerala`, `Kolkata Knight Riders`, `Lucknow Super Giants`, `Mumbai Indians`, `Pune Warriors`, `Punjab Kings`, `Rajasthan Royals`, `Rising Pune Supergiant`, `Rising Pune Supergiants`, `Royal Challengers Bangalore`, `Royal Challengers Bengaluru`, `Sunrisers Hyderabad`
