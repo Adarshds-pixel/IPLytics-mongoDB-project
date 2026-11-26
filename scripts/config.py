@@ -15,8 +15,8 @@ import os
 
 MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017")
 DB_NAME = os.getenv("DB_NAME", "IPLytics")
-MATCHES_COLLECTION = "Matches"
-DELIVERIES_COLLECTION = "Deliveries"
+MATCHES_COLLECTION = "matches"
+DELIVERIES_COLLECTION = "deliveries"
 
 # Franchise aliases observed in the supplied CSV files.
 TEAM_NAME_MAP: dict[str, str] = {
