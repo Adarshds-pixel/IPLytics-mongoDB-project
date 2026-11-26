@@ -47,6 +47,8 @@ def test_delivery_teams_and_phases_are_valid() -> None:
     try:
         assert deliveries.count_documents({"batting_team": {"$in": [None, ""]}}) == 0
         assert deliveries.count_documents({"bowling_team": {"$in": [None, ""]}}) == 0
+        assert deliveries.count_documents({"batting_team": {"$exists": False}}) == 0
+        assert deliveries.count_documents({"bowling_team": {"$exists": False}}) == 0
         assert set(deliveries.distinct("phase")) == {"powerplay", "middle", "death"}
     finally:
         client.close()
