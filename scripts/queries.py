@@ -68,10 +68,13 @@ def top_wicket_takers_by_season() -> pd.DataFrame:
     return _dataframe(DELIVERIES_COLLECTION, pipeline)
 
 
-def batter_bowler_matchup(batter: str, bowler: str) -> pd.DataFrame:
+def batter_bowler_matchup(batter: str, bowler: str, start_season: int | None = None, end_season: int | None = None) -> pd.DataFrame:
     """Summarize runs, balls faced, dismissals, and strike rate for a matchup."""
+    match_filter: dict[str, Any] = {"batter": batter, "bowler": bowler}
+    if start_season is not None and end_season is not None:
+        match_filter["season"] = {"$gte": start_season, "$lte": end_season}
     pipeline = [
-        {"$match": {"batter": batter, "bowler": bowler}},
+        {"$match": match_filter},
         {"$group": {
             "_id": None,
             "runs": {"$sum": "$batsman_runs"},
@@ -84,10 +87,27 @@ def batter_bowler_matchup(batter: str, bowler: str) -> pd.DataFrame:
     return _dataframe(DELIVERIES_COLLECTION, pipeline)
 
 
-def best_death_bowlers(minimum_balls: int = 60) -> pd.DataFrame:
-    """Rank death-over bowlers by economy after a minimum legal-ball count."""
+def batter_bowler_outcomes(batter: str, bowler: str, start_season: int | None = None, end_season: int | None = None) -> pd.DataFrame:
+    """Break a batter-bowler matchup into runs and delivery outcomes."""
+    match_filter: dict[str, Any] = {"batter": batter, "bowler": bowler}
+    if start_season is not None and end_season is not None:
+        match_filter["season"] = {"$gte": start_season, "$lte": end_season}
     pipeline = [
-        {"$match": {"over": {"$gte": 15, "$lte": 19}}},
+        {"$match": match_filter},
+        {"$group": {"_id": {"runs": "$total_runs", "extras_type": "$extras_type", "is_wicket": "$is_wicket"}, "balls": {"$sum": 1}}},
+        {"$project": {"_id": 0, "runs": "$_id.runs", "extras_type": {"$ifNull": ["$_id.extras_type", "none"]}, "is_wicket": "$_id.is_wicket", "balls": 1}},
+        {"$sort": {"runs": 1, "extras_type": 1}},
+    ]
+    return _dataframe(DELIVERIES_COLLECTION, pipeline)
+
+
+def best_death_bowlers(minimum_balls: int = 60, start_season: int | None = None, end_season: int | None = None) -> pd.DataFrame:
+    """Rank death-over bowlers by economy after a minimum legal-ball count."""
+    first_match: dict[str, Any] = {"over": {"$gte": 15, "$lte": 19}}
+    if start_season is not None and end_season is not None:
+        first_match["season"] = {"$gte": start_season, "$lte": end_season}
+    pipeline = [
+        {"$match": first_match},
         {"$group": {"_id": "$bowler",
                      "runs_conceded": {"$sum": {"$cond": [{"$in": [{"$toLower": {"$ifNull": ["$extras_type", ""]}}, list(BOWLING_EXTRAS)]}, "$batsman_runs", "$total_runs"]}},
                      "legal_balls": {"$sum": {"$cond": ["$is_legal_ball", 1, 0]}}}},
@@ -103,9 +123,12 @@ def best_death_bowlers(minimum_balls: int = 60) -> pd.DataFrame:
 BOWLING_EXTRAS = ["byes", "legbyes"]
 
 
-def venue_analysis() -> pd.DataFrame:
+def venue_analysis(start_season: int | None = None, end_season: int | None = None) -> pd.DataFrame:
     """Compare venue first-innings average score and matches played."""
-    pipeline = [
+    pipeline = []
+    if start_season is not None and end_season is not None:
+        pipeline.append({"$match": {"season": {"$gte": start_season, "$lte": end_season}}})
+    pipeline += [
         {"$match": {"inning": 1}},
         {"$group": {"_id": "$match_id", "first_innings_score": {"$sum": "$total_runs"}, "venue": {"$first": "$venue"}}},
         {"$group": {"_id": "$venue", "average_first_innings_score": {"$avg": "$first_innings_score"}, "matches_played": {"$sum": 1}}},
@@ -115,9 +138,11 @@ def venue_analysis() -> pd.DataFrame:
     return _dataframe(DELIVERIES_COLLECTION, pipeline)
 
 
-def toss_impact() -> tuple[pd.DataFrame, pd.DataFrame]:
+def toss_impact(start_season: int | None = None, end_season: int | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Show match win rate by toss decision and the overall toss-winner win share."""
+    season_filter = {"season": {"$gte": start_season, "$lte": end_season}} if start_season is not None and end_season is not None else {}
     decision_pipeline = [
+        *([{"$match": season_filter}] if season_filter else []),
         {"$match": {"winner": {"$ne": None}}},
         {"$group": {"_id": "$toss_decision", "matches": {"$sum": 1},
                     "wins": {"$sum": {"$cond": [{"$eq": ["$winner", "$toss_winner"]}, 1, 0]}}}},
@@ -126,6 +151,7 @@ def toss_impact() -> tuple[pd.DataFrame, pd.DataFrame]:
         {"$sort": {"toss_decision": 1}},
     ]
     overall_pipeline = [
+        *([{"$match": season_filter}] if season_filter else []),
         {"$match": {"winner": {"$ne": None}}},
         {"$group": {"_id": None, "matches": {"$sum": 1}, "toss_wins": {"$sum": {"$cond": [{"$eq": ["$winner", "$toss_winner"]}, 1, 0]}}}},
         {"$project": {"_id": 0, "matches": 1, "toss_wins": 1, "toss_winner_win_pct": {"$multiply": [{"$divide": ["$toss_wins", "$matches"]}, 100]}}},
@@ -133,10 +159,13 @@ def toss_impact() -> tuple[pd.DataFrame, pd.DataFrame]:
     return _dataframe(MATCHES_COLLECTION, decision_pipeline), _dataframe(MATCHES_COLLECTION, overall_pipeline)
 
 
-def chasing_vs_defending_win_rate() -> pd.DataFrame:
+def chasing_vs_defending_win_rate(start_season: int | None = None, end_season: int | None = None) -> pd.DataFrame:
     """Calculate win rates when each match winner chased or defended."""
+    innings_filter: dict[str, Any] = {"inning": 2}
+    if start_season is not None and end_season is not None:
+        innings_filter["season"] = {"$gte": start_season, "$lte": end_season}
     pipeline = [
-        {"$match": {"inning": 2}},
+        {"$match": innings_filter},
         {"$group": {"_id": "$match_id", "chasing_team": {"$first": "$batting_team"}}},
         {"$lookup": {"from": MATCHES_COLLECTION, "localField": "_id", "foreignField": "id", "as": "match"}},
         {"$unwind": "$match"},
@@ -154,9 +183,12 @@ def chasing_vs_defending_win_rate() -> pd.DataFrame:
     return _dataframe(DELIVERIES_COLLECTION, pipeline)
 
 
-def phase_run_rate_by_team() -> pd.DataFrame:
+def phase_run_rate_by_team(start_season: int | None = None, end_season: int | None = None) -> pd.DataFrame:
     """Compare team scoring rates across powerplay, middle, and death phases."""
-    pipeline = [
+    pipeline = []
+    if start_season is not None and end_season is not None:
+        pipeline.append({"$match": {"season": {"$gte": start_season, "$lte": end_season}}})
+    pipeline += [
         {"$group": {"_id": {"team": "$batting_team", "phase": "$phase"}, "runs": {"$sum": "$total_runs"},
                     "legal_balls": {"$sum": {"$cond": ["$is_legal_ball", 1, 0]}}}},
         {"$project": {"_id": 0, "team": "$_id.team", "phase": "$_id.phase", "runs": 1, "legal_balls": 1,
@@ -193,9 +225,12 @@ def map_reduce_style_runs_by_batter() -> pd.DataFrame:
     return _dataframe(DELIVERIES_COLLECTION, pipeline)
 
 
-def all_time_top_batters(limit: int = 10) -> pd.DataFrame:
+def all_time_top_batters(limit: int = 10, start_season: int | None = None, end_season: int | None = None) -> pd.DataFrame:
     """Rank batters by career runs and balls faced."""
-    pipeline = [
+    pipeline = []
+    if start_season is not None and end_season is not None:
+        pipeline.append({"$match": {"season": {"$gte": start_season, "$lte": end_season}}})
+    pipeline += [
         {"$group": {"_id": "$batter", "runs": {"$sum": "$batsman_runs"},
                     "balls": {"$sum": {"$cond": [{"$ne": [{"$toLower": {"$ifNull": ["$extras_type", ""]}}, "wides"]}, 1, 0]}}}},
         {"$project": {"_id": 0, "batter": "$_id", "runs": 1, "balls": 1,
@@ -205,9 +240,32 @@ def all_time_top_batters(limit: int = 10) -> pd.DataFrame:
     return _dataframe(DELIVERIES_COLLECTION, pipeline)
 
 
-def all_time_top_bowlers(limit: int = 10) -> pd.DataFrame:
+def batting_average_strike_rate(start_season: int | None = None, end_season: int | None = None) -> pd.DataFrame:
+    """Compare career batting average and strike rate for regularly seen batters."""
+    pipeline = []
+    if start_season is not None and end_season is not None:
+        pipeline.append({"$match": {"season": {"$gte": start_season, "$lte": end_season}}})
+    pipeline += [
+        {"$group": {"_id": {"match_id": "$match_id", "batter": "$batter"},
+                    "runs": {"$sum": "$batsman_runs"},
+                    "balls": {"$sum": {"$cond": [{"$ne": [{"$toLower": {"$ifNull": ["$extras_type", ""]}}, "wides"]}, 1, 0]}},
+                    "outs": {"$sum": {"$cond": [{"$and": [{"$eq": ["$player_dismissed", "$batter"]}, {"$eq": ["$is_wicket", 1]}]}, 1, 0]}}}},
+        {"$group": {"_id": "$_id.batter", "runs": {"$sum": "$runs"}, "balls": {"$sum": "$balls"}, "outs": {"$sum": "$outs"}}},
+        {"$match": {"balls": {"$gte": 500}}},
+        {"$project": {"_id": 0, "batter": "$_id", "runs": 1,
+                       "average": {"$cond": [{"$gt": ["$outs", 0]}, {"$divide": ["$runs", "$outs"]}, None]},
+                       "strike_rate": {"$cond": [{"$gt": ["$balls", 0]}, {"$multiply": [{"$divide": ["$runs", "$balls"]}, 100]}, 0]}}},
+        {"$sort": {"runs": -1}}, {"$limit": 100},
+    ]
+    return _dataframe(DELIVERIES_COLLECTION, pipeline)
+
+
+def all_time_top_bowlers(limit: int = 10, start_season: int | None = None, end_season: int | None = None) -> pd.DataFrame:
     """Rank bowlers by credited wickets, excluding dismissals outside bowler control."""
-    pipeline = [
+    pipeline = []
+    if start_season is not None and end_season is not None:
+        pipeline.append({"$match": {"season": {"$gte": start_season, "$lte": end_season}}})
+    pipeline += [
         {"$match": {"player_dismissed": {"$ne": None}, "dismissal_kind": {"$nin": EXCLUDED_BOWLER_DISMISSALS}}},
         {"$group": {"_id": "$bowler", "wickets": {"$sum": 1}}},
         {"$sort": {"wickets": -1}}, {"$limit": limit},
