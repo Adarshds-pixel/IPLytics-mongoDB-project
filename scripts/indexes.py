@@ -24,6 +24,7 @@ DELIVERY_INDEXES = [
 MATCH_INDEXES = [
     ([('season', ASCENDING)], "idx_season"),
     ([('venue', ASCENDING)], "idx_venue"),
+    ([("player_of_match", "text"), ("venue", "text")], "idx_text_player_venue"),
 ]
 
 

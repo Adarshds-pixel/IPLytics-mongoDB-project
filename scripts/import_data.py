@@ -22,6 +22,17 @@ BATCH_SIZE = 50_000
 TEAM_FIELDS = ("batting_team", "bowling_team", "team1", "team2", "toss_winner", "winner")
 BOWLING_EXTRAS = {"byes", "legbyes"}
 ILLEGAL_EXTRAS = {"wides", "noballs"}
+MATCH_VALIDATOR = {"$jsonSchema": {
+    "bsonType": "object",
+    "required": ["id", "season", "date", "team1", "team2"],
+    "properties": {
+        "id": {"bsonType": "int"},
+        "season": {"bsonType": "int"},
+        "date": {"bsonType": "date"},
+        "team1": {"bsonType": "string"},
+        "team2": {"bsonType": "string"},
+    },
+}}
 
 
 def to_python_value(value: Any) -> Any:
@@ -110,9 +121,15 @@ def records_in_batches(frame: pd.DataFrame, size: int = BATCH_SIZE) -> Iterable[
         yield [{key: to_python_value(value) for key, value in row.items()} for row in rows]
 
 
-def replace_collection(collection: Collection, frame: pd.DataFrame) -> None:
+def replace_collection(
+    collection: Collection,
+    frame: pd.DataFrame,
+    validator: dict[str, Any] | None = None,
+) -> None:
     """Make a collection match the current CSV snapshot, including empty inputs."""
     collection.drop()
+    if validator:
+        collection.database.create_collection(collection.name, validator=validator)
     written = 0
     for batch in records_in_batches(frame):
         if batch:
@@ -129,7 +146,7 @@ def import_data() -> dict[str, int]:
         database = client[DB_NAME]
         match_collection = database[MATCHES_COLLECTION]
         delivery_collection = database[DELIVERIES_COLLECTION]
-        replace_collection(match_collection, matches)
+        replace_collection(match_collection, matches, MATCH_VALIDATOR)
         replace_collection(delivery_collection, deliveries)
         actual_matches = match_collection.count_documents({})
         actual_deliveries = delivery_collection.count_documents({})
