@@ -121,6 +121,7 @@ See [backup_restore.md](scripts/backup_restore.md) for `mongodump` and `mongores
 
 ## Documentation
 
+- [Complete project explanation](docs/project_explanation.md): requirements, datasets, architecture, analytics, charts, findings, and workflow.
 - [Dashboard guide](docs/dashboard_guide.md): sections, filters, and metric definitions.
 - [Testing and verification](docs/testing.md): automated tests, CI, and project command side effects.
 - [Security notes](docs/security.md) and [security reporting](SECURITY.md).

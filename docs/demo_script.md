@@ -52,7 +52,7 @@ Say: “This 10× collection is synthetic test data, clearly labeled in the repo
 streamlit run app/dashboard.py
 ```
 
-Open the local address. Show Overview, Batting, Matchup Explorer, Team Analysis, then Performance and Data Explorer. Expand a pipeline and explain that MongoDB produced the plotted results. Close with the Design A/Design B trade-off: referencing keeps ball records independently queryable; embedding can return a whole match at once but increases document size and faces MongoDB's 16 MiB limit.
+Open the local address. Show Overview, Batting, Bowling, Teams & venues, Matchups, and Data & performance. In Teams & venues, show Team analysis and Venues & toss; in Data & performance, show Aggregation explorer and Index performance. Expand a pipeline and explain that MongoDB produced the displayed results. Close with the Design A/Design B trade-off: referencing keeps ball records independently queryable; embedding can return a whole match at once but increases document size and faces MongoDB's 16 MiB limit.
 
 ## Backup plan
 
