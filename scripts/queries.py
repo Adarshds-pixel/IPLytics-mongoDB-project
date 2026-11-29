@@ -43,9 +43,12 @@ def _dataframe(collection: str, pipeline: list[dict[str, Any]]) -> pd.DataFrame:
     return pd.DataFrame(list(get_database()[collection].aggregate(pipeline, allowDiskUse=True)))
 
 
-def top_run_scorers_by_season() -> pd.DataFrame:
+def top_run_scorers_by_season(start_season: int | None = None, end_season: int | None = None) -> pd.DataFrame:
     """Find the highest run scorer in each season (Orange Cap style)."""
-    pipeline = [
+    pipeline = []
+    if start_season is not None and end_season is not None:
+        pipeline.append({"$match": {"season": {"$gte": start_season, "$lte": end_season}}})
+    pipeline += [
         {"$group": {"_id": {"season": "$season", "player": "$batter"}, "runs": {"$sum": "$batsman_runs"}}},
         {"$sort": {"_id.season": 1, "runs": -1, "_id.player": 1}},
         {"$group": {"_id": "$_id.season", "player": {"$first": "$_id.player"}, "runs": {"$first": "$runs"}}},
@@ -205,10 +208,13 @@ def phase_run_rate_by_team(start_season: int | None = None, end_season: int | No
     return _dataframe(DELIVERIES_COLLECTION, pipeline)
 
 
-def winner_loser_runs_lookup() -> pd.DataFrame:
+def winner_loser_runs_lookup(start_season: int | None = None, end_season: int | None = None) -> pd.DataFrame:
     """Use $lookup to compare each match winner's runs with the opponent's."""
+    initial_match: dict[str, Any] = {"inning": {"$lte": 2}}
+    if start_season is not None and end_season is not None:
+        initial_match["season"] = {"$gte": start_season, "$lte": end_season}
     pipeline = [
-        {"$match": {"inning": {"$lte": 2}}},
+        {"$match": initial_match},
         {"$group": {"_id": {"match_id": "$match_id", "team": "$batting_team"}, "runs": {"$sum": "$total_runs"}}},
         {"$lookup": {"from": MATCHES_COLLECTION, "localField": "_id.match_id", "foreignField": "id", "as": "match"}},
         {"$unwind": "$match"},

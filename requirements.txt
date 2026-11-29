@@ -1,6 +1,6 @@
-pymongo
-pandas
-streamlit
-plotly
-python-dotenv
-pytest
+pymongo==4.20.2
+pandas==3.1.1
+streamlit==1.67.0
+plotly==7.2.0
+python-dotenv==1.2.4
+pytest==9.2.0

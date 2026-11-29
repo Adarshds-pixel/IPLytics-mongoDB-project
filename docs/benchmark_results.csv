@@ -1,14 +1,14 @@
 dataset,query,index_state,stage,totalDocsExamined,totalKeysExamined,nReturned,executionTimeMillis
-real CSV,batter filter,before,COLLSCAN,260920,0,244,283
-real CSV,bowler filter,before,COLLSCAN,260920,0,122,309
-real CSV,season and batter,before,COLLSCAN,260920,0,15,322
-real CSV,match innings over,before,COLLSCAN,260920,0,7,342
-real CSV,covered projection,before,COLLSCAN,260920,0,497,320
-real CSV,batter filter,after,IXSCAN,6236,6236,244,23
-real CSV,bowler filter,after,IXSCAN,2974,2974,122,14
-real CSV,season and batter,after,IXSCAN,497,497,15,19
-real CSV,match innings over,after,IXSCAN,7,7,7,9
-real CSV,covered projection,after,IXSCAN,0,497,497,2
+real CSV,batter filter,before,COLLSCAN,260920,0,244,307
+real CSV,bowler filter,before,COLLSCAN,260920,0,122,362
+real CSV,season and batter,before,COLLSCAN,260920,0,15,404
+real CSV,match innings over,before,COLLSCAN,260920,0,7,432
+real CSV,covered projection,before,COLLSCAN,260920,0,497,374
+real CSV,batter filter,after,IXSCAN,6236,6236,244,29
+real CSV,bowler filter,after,IXSCAN,2974,2974,122,23
+real CSV,season and batter,after,IXSCAN,497,497,15,34
+real CSV,match innings over,after,IXSCAN,7,7,7,14
+real CSV,covered projection,after,IXSCAN,0,497,497,3
 synthetic 10x,batter filter,before,COLLSCAN,2609200,0,2440,2683
 synthetic 10x,bowler filter,before,COLLSCAN,2609200,0,1220,3133
 synthetic 10x,season and batter,before,COLLSCAN,2609200,0,150,3525

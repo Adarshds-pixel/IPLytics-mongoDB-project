@@ -12,25 +12,25 @@ Columns: **20**
 | Column | CSV dtype | Nulls |
 |---|---:|---:|
 | `id` | `int64` | 0 |
-| `season` | `object` | 0 |
-| `city` | `object` | 51 |
-| `date` | `object` | 0 |
-| `match_type` | `object` | 0 |
-| `player_of_match` | `object` | 5 |
-| `venue` | `object` | 0 |
-| `team1` | `object` | 0 |
-| `team2` | `object` | 0 |
-| `toss_winner` | `object` | 0 |
-| `toss_decision` | `object` | 0 |
-| `winner` | `object` | 5 |
-| `result` | `object` | 0 |
+| `season` | `str` | 0 |
+| `city` | `str` | 51 |
+| `date` | `str` | 0 |
+| `match_type` | `str` | 0 |
+| `player_of_match` | `str` | 5 |
+| `venue` | `str` | 0 |
+| `team1` | `str` | 0 |
+| `team2` | `str` | 0 |
+| `toss_winner` | `str` | 0 |
+| `toss_decision` | `str` | 0 |
+| `winner` | `str` | 5 |
+| `result` | `str` | 0 |
 | `result_margin` | `float64` | 19 |
 | `target_runs` | `float64` | 3 |
 | `target_overs` | `float64` | 3 |
-| `super_over` | `object` | 0 |
-| `method` | `object` | 1,074 |
-| `umpire1` | `object` | 0 |
-| `umpire2` | `object` | 0 |
+| `super_over` | `str` | 0 |
+| `method` | `str` | 1,074 |
+| `umpire1` | `str` | 0 |
+| `umpire2` | `str` | 0 |
 
 ### CSV column names
 
@@ -47,21 +47,21 @@ Columns: **17**
 |---|---:|---:|
 | `match_id` | `int64` | 0 |
 | `inning` | `int64` | 0 |
-| `batting_team` | `object` | 0 |
-| `bowling_team` | `object` | 0 |
+| `batting_team` | `str` | 0 |
+| `bowling_team` | `str` | 0 |
 | `over` | `int64` | 0 |
 | `ball` | `int64` | 0 |
-| `batter` | `object` | 0 |
-| `bowler` | `object` | 0 |
-| `non_striker` | `object` | 0 |
+| `batter` | `str` | 0 |
+| `bowler` | `str` | 0 |
+| `non_striker` | `str` | 0 |
 | `batsman_runs` | `int64` | 0 |
 | `extra_runs` | `int64` | 0 |
 | `total_runs` | `int64` | 0 |
-| `extras_type` | `object` | 246,795 |
+| `extras_type` | `str` | 246,795 |
 | `is_wicket` | `int64` | 0 |
-| `player_dismissed` | `object` | 247,970 |
-| `dismissal_kind` | `object` | 247,970 |
-| `fielder` | `object` | 251,566 |
+| `player_dismissed` | `str` | 247,970 |
+| `dismissal_kind` | `str` | 247,970 |
+| `fielder` | `str` | 251,566 |
 
 ### CSV column names
 

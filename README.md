@@ -2,7 +2,7 @@
 
 A student-friendly MongoDB application for storing, cleaning, querying, and visualizing IPL ball-by-ball data. It demonstrates the Big Data Analytics assignment with MongoDB Community Server, PyMongo, Pandas, aggregation pipelines, and a Streamlit/Plotly dashboard.
 
-The tested source files contain 1,095 matches and 260,920 deliveries. The main database is `IPLytics`, with collections named `matches` and `deliveries` (lowercase). The optional `deliveries_big` collection is a synthetic 10× scale test and is not part of the source dataset.
+The supplied source files contain 1,095 matches and 260,920 deliveries. The main database is `IPLytics`, with collections named `matches` and `deliveries` (lowercase). The optional `deliveries_big` collection is a synthetic 10× scale test and is not part of the source dataset. Python dependencies are pinned in `requirements.txt`; Python 3.11 or newer is required.
 
 ## Architecture
 
@@ -22,7 +22,7 @@ See [architecture.md](docs/architecture.md) and [schema_design.md](docs/schema_d
 
 ## Prerequisites
 
-- Python 3.10 or newer
+- Python 3.11 or newer
 - MongoDB Community Server running locally at `mongodb://localhost:27017`
 - The supplied `data/matches.csv` and `data/deliveries.csv`
 - MongoDB Database Tools (`mongodump`/`mongorestore`) only for backup and restore
@@ -36,10 +36,9 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 Copy-Item .env.example .env
-python -m scripts.reproduce
 ```
 
-The fifth command reruns the profile, imports and verifies the CSV data, demonstrates CRUD, executes the aggregation queries, creates indexes, benchmarks, runs pytest, and starts the dashboard. Start MongoDB before running it.
+Start MongoDB Community Server. Before importing, use a dedicated development database in `.env` (for example `DB_NAME=IPLytics_dev`) to preserve any existing database. The importer replaces the configured `matches` and `deliveries` collections. Once setup is complete, `python -m scripts.reproduce` runs the project flow and starts the dashboard; use it only with a disposable local database.
 
 If PowerShell blocks virtual environment activation, use `\.venv\Scripts\python.exe -m pip install -r requirements.txt` and run each script with `\.venv\Scripts\python.exe`.
 
@@ -47,8 +46,10 @@ Start the MongoDB Community Server service from Windows Services, then check the
 
 ```text
 MONGO_URI=mongodb://localhost:27017
-DB_NAME=IPLytics
+DB_NAME=IPLytics_dev
 ```
+
+The default `.env.example` uses `IPLytics`; change `DB_NAME` to a disposable database for tests or demonstrations when existing data must be preserved.
 
 ## Setup on Linux or macOS
 
@@ -61,13 +62,13 @@ python -m pip install -r requirements.txt
 cp .env.example .env
 ```
 
-The `.env` defaults point to the same local MongoDB URI and `IPLytics` database.
+The `.env` defaults point to the local MongoDB URI and `IPLytics` database. Change `DB_NAME` to a disposable development database before importing if you need to preserve existing data.
 
-For a one-command flow on Linux/macOS after setup, run `python -m scripts.reproduce`.
+For a one-command flow on Linux/macOS after setup, run `python -m scripts.reproduce` against a disposable local database.
 
 ## Run the project
 
-Run these commands from the project root. The importer replaces only the configured `matches` and `deliveries` collections with a clean copy of the CSV data. Re-running it is safe and restores the `matches` schema validator.
+Run these commands from the project root against a disposable local database. The importer replaces the configured `matches` and `deliveries` collections with a clean copy of the CSV data and restores the `matches` schema validator.
 
 ```powershell
 python -m scripts.profile_data
@@ -100,24 +101,17 @@ Equivalent `mongosh` commands are in [mongosh_cheatsheet.md](docs/mongosh_cheats
 
 ### What the dashboard contains
 
-1. Overview: matches, deliveries, seasons, teams, matches by season, and team wins.
-2. Batting: leading scorers, a selected player's season runs, and average versus strike rate.
-3. Bowling: credited wickets and death-over economy.
-4. Venues and Toss: first-innings venue averages and toss impact.
-5. Matchup Explorer: batter/bowler totals and ball outcomes.
-6. Team Analysis: chasing versus defending win rates and phase run rates.
-7. Performance: explain statistics before and after indexes.
-8. Data Explorer: aggregation examples and query results.
-
-Each tab shows a MongoDB pipeline in an expander. The season, team, and player controls are in the sidebar.
+The dashboard groups its analysis into six sections: Overview, Batting, Bowling, Teams & Venues, Matchups, and Data & Performance. Use the sidebar to filter by season, team, and player. MongoDB pipelines are available in expandable details beside related charts and tables. The Matchups guide explains why Batter runs and Total runs can differ when a delivery includes extras. See the [dashboard guide](docs/dashboard_guide.md) for page details and metric definitions.
 
 ## Tests and checks
 
 ```powershell
+$env:DB_NAME = "IPLytics_test"
+python -m scripts.import_data
 python -m pytest -q
 ```
 
-The tests check that MongoDB counts match both CSVs, team and phase fields are valid, the economy and strike-rate formulas return hand-calculated values, and Orange Cap-style leaders match known season results. Season years use each match's calendar date, so the source labels `2020/21` and `2021` stay separate.
+The integration tests require MongoDB and an imported dataset. They check CSV-to-database counts, team and phase fields, hand-calculated economy and strike-rate formulas, known season leaders, and matchup results against raw deliveries. Use a disposable database because the importer replaces its `matches` and `deliveries` collections. See [testing.md](docs/testing.md) for test scope and live dashboard checks. GitHub Actions runs the test suite and a pinned-dependency audit on pushes and pull requests.
 
 The live benchmark is saved in [benchmark_results.csv](docs/benchmark_results.csv). It records stage, documents and keys examined, result count, and execution time. The synthetic rows are explicitly labeled `synthetic 10x`.
 
@@ -125,12 +119,21 @@ The live benchmark is saved in [benchmark_results.csv](docs/benchmark_results.cs
 
 See [backup_restore.md](scripts/backup_restore.md) for `mongodump` and `mongorestore` commands.
 
+## Documentation
+
+- [Dashboard guide](docs/dashboard_guide.md): sections, filters, and metric definitions.
+- [Testing and verification](docs/testing.md): automated tests, CI, and project command side effects.
+- [Security notes](docs/security.md) and [security reporting](SECURITY.md).
+- [Architecture](docs/architecture.md), [schema design](docs/schema_design.md), and [data profile](docs/data_profile.md).
+- [Report outline](docs/report_outline.md), [demo script](docs/demo_script.md), [viva questions](docs/viva_questions.md), and [Mongo shell cheatsheet](docs/mongosh_cheatsheet.md).
+- [Backup and restore](scripts/backup_restore.md) and [index benchmark results](docs/benchmark_results.csv).
+
 ## Troubleshooting
 
 - **MongoDB is not reachable:** start the MongoDB Community Server service and verify `MONGO_URI` in `.env`. The scripts use a short connection timeout and print a friendly message.
 - **Port 27017 is already in use:** another MongoDB process may already be running. Check its connection string and avoid starting a second server on the same port.
 - **CSV file is missing:** put both files in `data/` with the exact names `matches.csv` and `deliveries.csv`. The profiler and importer report the missing filename.
-- **Dashboard has no data:** run `python -m scripts.import_data` and confirm the database is named `IPLytics` and the collections are lowercase `matches` and `deliveries`.
+- **Dashboard has no data:** run `python -m scripts.import_data` against a disposable database and confirm the configured database name and lowercase `matches` and `deliveries` collections.
 - **Backup commands are unavailable:** install MongoDB Database Tools; they are separate from the Python packages.
 
 ## Assignment explanation

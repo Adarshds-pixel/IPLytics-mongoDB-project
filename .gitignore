@@ -5,3 +5,12 @@ __pycache__/
 *.py[cod]
 screenshots/*
 !screenshots/.gitkeep
+.agents/
+.claude/
+.vscode/
+*.archive
+*.archive.gz
+*.bson
+.coverage
+.ruff_cache/
+.mypy_cache/
